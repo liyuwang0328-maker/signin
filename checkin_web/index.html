@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簽到系統</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; padding-top: 40px; background-color: #f0f2f5; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 85%; max-width: 350px; }
+        h2 { text-align: center; color: #1a73e8; margin-bottom: 20px; }
+        select, input, button { padding: 14px; margin: 10px 0; width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+        button { background-color: #1a73e8; color: white; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:active { background-color: #174ea6; transform: scale(0.98); }
+        .label { font-size: 14px; color: #5f6368; margin-left: 2px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>人員進出簽到</h2>
+        
+        <div class="label">請選擇姓名</div>
+        <select id="userSelect">
+            <option value="">載入名單中...</option>
+        </select>
+
+        <div class="label" style="margin-top:10px;">手機末 4 碼驗證</div>
+        <input type="tel" id="phoneTail" placeholder="例如：1234" maxlength="4">
+
+        <button onclick="verifyAndSubmit()">確認簽到</button>
+    </div>
+
+    <script>
+        // ⚠️【關鍵步驟】請把下方引號內的文字，換成你剛剛在 GAS 複製的「網頁應用程式 URL」
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbzJ2LxVly0X5PDwlxMLhNREUAqxkbUBmAsdyskDo07yxW1LxtVlAKrXCXgsHF7dDP4/exec";
+
+        let membersData = {};
+
+        // 初始化：從 Google 抓取名單
+        window.onload = async function() {
+            try {
+                const res = await fetch(GAS_URL);
+                membersData = await res.json();
+                const select = document.getElementById('userSelect');
+                select.innerHTML = '<option value="">-- 請選擇 --</option>';
+                for (let name in membersData) {
+                    let opt = document.createElement('option');
+                    opt.value = name;
+                    opt.innerText = name;
+                    select.appendChild(opt);
+                }
+            } catch (e) {
+                alert("無法連線至名單，請確認 GAS 網址是否正確且已設定為『所有人』存取。");
+            }
+        };
+
+        // 驗證與傳送
+        async function verifyAndSubmit() {
+            const name = document.getElementById('userSelect').value;
+            const inputTail = document.getElementById('phoneTail').value;
+
+            if (!name) return alert("請先選擇姓名");
+            if (inputTail.length !== 4) return alert("請輸入完整的手機末 4 碼");
+
+            if (membersData[name] === inputTail) {
+                try {
+                    // 使用 POST 傳送到 GAS
+                    await fetch(GAS_URL, {
+                        method: "POST",
+                        mode: 'no-cors', 
+                        body: JSON.stringify({ name: name, eventId: "實驗人員" })
+                    });
+                    alert("✅ 簽到成功！資料已同步至試算表。");
+                    location.reload(); 
+                } catch (e) {
+                    alert("簽到失敗，請檢查網路連線。");
+                }
+            } else {
+                alert("❌ 驗證失敗：手機末四碼不正確。");
+            }
+        }
+    </script>
+</body>
+</html>
